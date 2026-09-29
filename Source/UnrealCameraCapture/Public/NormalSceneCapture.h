@@ -28,6 +28,16 @@ public:
   UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Capture")
   bool bEnableTemporalAA = true;
 
+  // Each capture view runs its own Lumen GI and reflections.
+  // With this off, the capture uses no dynamic GI and screen-space reflections.
+  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Capture")
+  bool bEnableLumen = false;
+
+  // Turn off when the owner assigns its own TextureTarget.
+  // Without a target, the capture renders nothing.
+  UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Capture")
+  bool bCreateTextureTarget = true;
+
   // PostProcessMaterial used for segmentation
   UPROPERTY(EditAnywhere, Category = "Capture")
   UMaterial* PostProcessMaterial = nullptr;

@@ -18,24 +18,28 @@ UNormalSceneCapture::UNormalSceneCapture(const FObjectInitializer& ObjectInitial
 void UNormalSceneCapture::BeginPlay()
 {
   Super::BeginPlay();
-  TextureTarget = NewObject<UTextureRenderTarget2D>();
-  // TRACE_CPUPROFILER_EVENT_SCOPE_STR("UNormalSceneCapture::SetupCaptureComponent")
+  if (bCreateTextureTarget)
+  {
+    TextureTarget = NewObject<UTextureRenderTarget2D>();
+    // TRACE_CPUPROFILER_EVENT_SCOPE_STR("UNormalSceneCapture::SetupCaptureComponent")
 
-  // Create RenderTargets
-  TextureTarget->TargetGamma = GEngine->GetDisplayGamma();
-  // TextureTarget->TargetGamma = 1.2f;
-  // 1.2f; // for Vulkan //GEngine->GetDisplayGamma(); // for DX11/12
+    // Create RenderTargets
+    TextureTarget->TargetGamma = GEngine->GetDisplayGamma();
+    // TextureTarget->TargetGamma = 1.2f;
+    // 1.2f; // for Vulkan //GEngine->GetDisplayGamma(); // for DX11/12
 
-  TextureTarget->ClearColor = FLinearColor::Black;
-  TextureTarget->bAutoGenerateMips = false;
+    TextureTarget->ClearColor = FLinearColor::Black;
+    TextureTarget->bAutoGenerateMips = false;
 
-  // TextureTarget->InitCustomFormat(FrameWidth, FrameHeight, PF_B8G8R8A8, true);
-  // PF_B8G8R8A8 disables HDR which will boost storing to disk due to less image information
+    // TextureTarget->InitCustomFormat(FrameWidth, FrameHeight, PF_B8G8R8A8, true);
+    // PF_B8G8R8A8 disables HDR which will boost storing to disk due to less image information
 
-  // note: RTF_RGBA8 means the pixels are stored in FColor structs which are BGRA ordered.
-  TextureTarget->RenderTargetFormat = ETextureRenderTargetFormat::RTF_RGBA8;
-  TextureTarget->bGPUSharedFlag = true; // demand buffer on GPU
-  TextureTarget->InitAutoFormat(FrameWidth, FrameHeight);
+    // note: RTF_RGBA8 means the pixels are stored in FColor structs which are BGRA ordered.
+    TextureTarget->RenderTargetFormat = ETextureRenderTargetFormat::RTF_RGBA8;
+    TextureTarget->bGPUSharedFlag = true; // demand buffer on GPU
+    TextureTarget->InitAutoFormat(FrameWidth, FrameHeight);
+    TextureTarget->UpdateResourceImmediate(true);
+  }
 
   // Set Camera Properties
   CaptureSource = ESceneCaptureSource::SCS_FinalColorLDR;
@@ -53,6 +57,16 @@ void UNormalSceneCapture::BeginPlay()
   }
   ShowFlags.SetLensFlares(true);
 
+  if (!bEnableLumen)
+  {
+    // Component post-process settings override any level volume.
+    PostProcessSettings.bOverride_DynamicGlobalIlluminationMethod = true;
+    PostProcessSettings.DynamicGlobalIlluminationMethod = EDynamicGlobalIlluminationMethod::None;
+    PostProcessSettings.bOverride_ReflectionMethod = true;
+    PostProcessSettings.ReflectionMethod = EReflectionMethod::ScreenSpace;
+    UE_LOG(LogNormalSceneCapture, Log, TEXT("Lumen disabled for this capture (no GI, SSR)"));
+  }
+
   // Assign PostProcess Material if assigned
   if (PostProcessMaterial)
   {
@@ -62,6 +76,4 @@ void UNormalSceneCapture::BeginPlay()
   {
     UE_LOG(LogNormalSceneCapture, Log, TEXT("No PostProcessMaterial is assigend"));
   }
-
-  TextureTarget->UpdateResourceImmediate(true);
 }
