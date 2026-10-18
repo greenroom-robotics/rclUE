@@ -42,6 +42,11 @@ public:
   UPROPERTY(EditAnywhere, Category = "Capture")
   UMaterial* PostProcessMaterial = nullptr;
 
+  // Hide primitives drawn for other captures only.
+  // Waterline draws helper quads for its own captures.
+  UFUNCTION(BlueprintCallable, Category = "Capture")
+  void HideCaptureOnlyPrimitives();
+
 protected:
   virtual void BeginPlay() override;
 };

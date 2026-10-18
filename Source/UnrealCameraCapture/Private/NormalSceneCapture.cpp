@@ -5,6 +5,9 @@
 #include "ShowFlags.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Materials/Material.h"
+#include "Components/PrimitiveComponent.h"
+#include "TimerManager.h"
+#include "UObject/UObjectIterator.h"
 
 DEFINE_LOG_CATEGORY(LogNormalSceneCapture);
 
@@ -67,6 +70,11 @@ void UNormalSceneCapture::BeginPlay()
     UE_LOG(LogNormalSceneCapture, Log, TEXT("Lumen disabled for this capture (no GI, SSR)"));
   }
 
+  // Helpers spawned in other BeginPlays exist by the next tick.
+  // ponytail: helpers added after that stay visible. Rescan on a timer if one appears late.
+  HideCaptureOnlyPrimitives();
+  GetWorld()->GetTimerManager().SetTimerForNextTick(this, &UNormalSceneCapture::HideCaptureOnlyPrimitives);
+
   // Assign PostProcess Material if assigned
   if (PostProcessMaterial)
   {
@@ -75,5 +83,17 @@ void UNormalSceneCapture::BeginPlay()
   else
   {
     UE_LOG(LogNormalSceneCapture, Log, TEXT("No PostProcessMaterial is assigend"));
+  }
+}
+
+void UNormalSceneCapture::HideCaptureOnlyPrimitives()
+{
+  const UWorld* const World = GetWorld();
+  for (TObjectIterator<UPrimitiveComponent> It; It; ++It)
+  {
+    if (It->bVisibleInSceneCaptureOnly && It->GetWorld() == World)
+    {
+      HideComponent(*It);
+    }
   }
 }
