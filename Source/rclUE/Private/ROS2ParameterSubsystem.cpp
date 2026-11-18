@@ -391,7 +391,13 @@ void UROS2ParameterSubsystem::AddParameter(const FROS2Parameter& Parameter)
   }
   UE_LOG(LogROS2ParameterSubsystem, Display, TEXT("Added parameter '%s'"), *Parameter.Name);
 
+  // Each rclc set publishes a "changed" event. A starting value is not a change.
+  // parameter_persistence would otherwise save each default. rclc_add_parameter
+  // already published the "new" event. The local change callback still fires.
+  const bool bNotify = param_server.notify_changed_over_dds;
+  param_server.notify_changed_over_dds = false;
   UpdateParameter(Parameter);
+  param_server.notify_changed_over_dds = bNotify;
 }
 
 void UROS2ParameterSubsystem::DeleteParameter(const FROS2Parameter& Parameter)
